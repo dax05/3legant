@@ -1,0 +1,252 @@
+# CATEGORY 6 — FRONTEND DEVELOPMENT RULES
+
+## 1. General Frontend Principles
+
+Develop the 3legant frontend using maintainable, modular, type-safe and scalable React/Next.js practices.
+
+Follow:
+- Separation of Concerns.
+- Server-first rendering where appropriate.
+- Reusable components without unnecessary abstraction.
+- Clear Server/Client Component boundaries.
+- Consistent data-fetching and state-management patterns.
+- Secure handling of user input and server-side operations.
+- Responsive and accessible UI.
+- Existing repository conventions and mentor architecture.
+
+Do not introduce libraries or patterns merely because they are common. Inspect the repository and verify installed dependencies before using them.
+
+## 2. Next.js App Router
+
+Use the Next.js App Router conventions supported by the installed Next.js version.
+
+Responsibilities:
+- `page.tsx`: Route page UI.
+- `layout.tsx`: Shared route layouts.
+- `loading.tsx`: Loading UI.
+- `error.tsx`: Route-level error boundaries.
+- `not-found.tsx`: Not-found UI.
+- `route.ts`: HTTP Route Handlers.
+- Dynamic route segments: `[slug]`.
+- Catch-all segments: `[...slug]`.
+- Optional catch-all segments: `[[...slug]]`.
+- Route groups: `(group)`.
+
+Rules:
+- Keep route files focused on routing, page composition and route-level responsibilities.
+- Place feature-specific UI in `sections/`.
+- Reuse shared layouts appropriately.
+- Use dynamic routes only when justified by URL requirements.
+- Follow the installed Next.js version's API conventions; do not assume version-specific behavior.
+- Do not place unrelated business logic inside page components.
+
+## 3. Server Components and Client Components
+
+Server Components are the default.
+
+Use Server Components for:
+- Initial page rendering.
+- Server-side data fetching.
+- SEO-oriented content.
+- Access to server-only modules and trusted server-side resources.
+
+Use Client Components when required for:
+- React state and effects.
+- Event handlers and user interactions.
+- Browser APIs.
+- Interactive UI and client-side state.
+
+Rules:
+- Add `"use client"` only when necessary.
+- Keep Client Component boundaries as small as practical.
+- Do not convert entire pages into Client Components just because one child needs interactivity.
+- Never expose service-role keys, secrets, privileged credentials or server-only modules to browser code.
+- Keep sensitive operations on the server.
+- Pass only the required serializable data across Server/Client Component boundaries.
+- Never assume that client-side UI restrictions provide authorization.
+
+## 4. Server Actions
+
+Use Server Actions for suitable internal application mutations and server-side workflows.
+
+Potential use cases:
+- Cart mutations.
+- Profile updates.
+- Address management.
+- Coupon application.
+- Checkout submission.
+
+Rules:
+- Use `"use server"` according to Next.js conventions.
+- Authenticate the user where required.
+- Verify authorization on the server.
+- Validate all client-provided inputs on the server.
+- Never trust client-supplied user IDs, prices, discounts, roles or ownership claims.
+- Return safe and consistent results.
+- Do not expose internal errors, secrets or stack traces.
+- Revalidate affected data or paths when required.
+- Do not assume Server Actions are private merely because they are not conventional REST endpoints.
+
+## 5. Route Handlers
+
+Use Route Handlers (`route.ts`) for HTTP-based functionality.
+
+Suitable use cases:
+- External API endpoints.
+- Webhooks.
+- Third-party integrations.
+- CMS revalidation endpoints.
+- HTTP interfaces consumed by external clients.
+
+Rules:
+- Use appropriate HTTP methods.
+- Validate request bodies, query parameters and headers.
+- Implement appropriate authentication and authorization.
+- Return correct HTTP status codes and consistent response structures.
+- Handle malformed requests and failures safely.
+- Configure CORS only when required.
+- Verify webhook signatures where applicable.
+- Do not create Route Handlers for every internal operation when a Server Action or direct server-side service call is more appropriate.
+
+## 6. Choosing the Backend Communication Method
+
+Choose intentionally between:
+- Server Actions.
+- Next.js Route Handlers.
+- Supabase Edge Functions.
+- Direct Supabase access under appropriate RLS policies.
+
+Consider:
+- Whether the operation is internal or externally consumed.
+- Whether it needs an HTTP endpoint.
+- Whether it involves third-party webhooks.
+- Whether it requires privileged credentials.
+- Whether it requires long-running or asynchronous processing.
+- Whether RLS can safely enforce the access rules.
+
+Avoid duplicate API layers and unnecessary network hops.
+
+## 7. Component Architecture
+
+Follow the established separation:
+
+- `sections/`: Feature-specific UI and workflows.
+- `components/`: Genuinely reusable UI.
+- `components/ui/`: Shared UI primitives and shadcn-based components.
+- `components/layout/`: Shared layout elements.
+- `components/common/`: Cross-feature common components.
+
+Rules:
+- Keep feature-specific components near their feature.
+- Move components into shared folders only when reuse is justified.
+- Use composition and typed props.
+- Keep components focused on clear responsibilities.
+- Avoid giant components, excessive prop drilling and unnecessary abstraction.
+- Avoid duplicating existing shadcn/ui components.
+- Follow existing naming and export conventions.
+- Do not create empty or speculative component folders.
+
+## 8. State Management
+
+Choose the smallest suitable state scope.
+
+- Local React state: Component-specific interactions.
+- React Context: Scoped shared state and providers.
+- Zustand: Cross-component or cross-feature client state when justified.
+- Server-side data fetching: Initial and server-owned data.
+
+Rules:
+- Do not put every state variable into a global store.
+- Do not duplicate server-owned data unnecessarily in client stores.
+- Do not use Context as a dumping ground.
+- Avoid conflicting sources of truth.
+- Keep state ownership clear.
+- Use Zustand only if installed and justified by the actual requirements.
+
+## 9. Custom Hooks
+
+Rules:
+- Custom hooks must follow React's Rules of Hooks.
+- Hook names must start with `use`.
+- Hooks must be called at the top level of React components or other custom hooks.
+- Do not call hooks conditionally or inside loops.
+- Keep hooks focused on reusable React behavior.
+- Hooks that use React hooks or browser-only behavior must be used in appropriate Client Components.
+- Do not create custom hooks for trivial logic that does not benefit from extraction.
+
+## 10. Forms and Validation
+
+Use the project's confirmed form and validation libraries.
+
+If installed and appropriate:
+- React Hook Form for form state and submission.
+- Zod for schema-based validation.
+
+Rules:
+- Validate user input on the client for usability.
+- Always validate untrusted input again on the server.
+- Never rely exclusively on client-side validation.
+- Handle validation errors clearly.
+- Do not trust submitted prices, discounts, roles, user identities or ownership information.
+- Keep validation schemas reusable where appropriate.
+
+## 11. TypeScript Standards
+
+- Use strict and meaningful types.
+- Avoid `any`.
+- Use `unknown` with appropriate type narrowing.
+- Type component props, function parameters and return values.
+- Keep shared types in `types/` when genuinely shared.
+- Keep feature-specific types near their feature when appropriate.
+- Maintain consistent API and database types.
+- Prefer generated or maintained database types when available.
+- Avoid unnecessary type assertions and unsafe casts.
+- Remember that TypeScript does not replace runtime validation.
+
+## 12. Frontend Data Fetching
+
+Prefer server-side fetching for:
+- Initial page data.
+- SEO-relevant content.
+- Product details and initial catalog data when appropriate.
+
+Use client-side fetching for:
+- Interactive filtering when required.
+- Polling or refresh behavior.
+- Live updates and browser-driven interactions.
+
+Rules:
+- Handle loading, error and empty states.
+- Use caching and revalidation intentionally.
+- Do not expose privileged credentials.
+- Respect Supabase authentication and RLS.
+- Avoid unnecessary duplicate requests.
+- Avoid calling the application's own Route Handler from server code when direct access to the underlying service or data layer is more appropriate.
+- Keep data fetching responsibilities clear and consistent.
+
+## 13. Frontend Quality and Implementation Discipline
+
+Before implementing a feature:
+1. Inspect the relevant route, components, sections and existing patterns.
+2. Identify whether the component should be server-rendered or interactive.
+3. Decide the appropriate state ownership.
+4. Choose the appropriate data-fetching and mutation method.
+5. Reuse existing components and utilities.
+6. Implement validation and error states.
+7. Preserve existing functionality.
+8. Check responsive behavior and accessibility.
+9. Verify the changes using the repository's available checks.
+
+Do not invent existing functionality, installed libraries or architectural conventions. Verify them first.
+
+## 14. Decision Rule
+
+When multiple approaches are possible, choose the simplest approach that:
+- Fits the installed Next.js version.
+- Respects the mentor's architecture.
+- Maintains security boundaries.
+- Avoids unnecessary client-side JavaScript.
+- Keeps components and modules maintainable.
+- Does not introduce duplicate responsibilities.
+
+If an existing convention conflicts with a framework requirement or security best practice, explain the conflict and choose the technically correct solution.

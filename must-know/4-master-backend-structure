@@ -1,0 +1,290 @@
+# CATEGORY 4: MASTER FOLDER STRUCTURE — BACKEND
+
+## 4.1 Architectural Reference
+
+Use the mentor-provided Prep Ace backend as a reference for backend organization, modularity, reusable modules, Supabase integration, database migrations and background processing.
+
+The reference backend uses:
+- Supabase.
+- PostgreSQL.
+- Supabase Edge Functions running on Deno.
+- Shared TypeScript modules.
+- SQL migrations and seeds.
+- A separate Express/Node background worker.
+
+Important: Prep Ace is a different project. Its business logic, database schema, endpoints and domain-specific implementation must not be copied blindly into 3legant.
+
+Adapt its architectural principles to confirmed 3legant requirements.
+
+## 4.2 Mentor Backend Reference Structure
+
+prep-ace-BE/
+├── supabase/
+│   ├── config.toml
+│   ├── functions/
+│   │   ├── _shared/
+│   │   │   ├── config/
+│   │   │   ├── constants/
+│   │   │   ├── handlers/
+│   │   │   ├── providers/
+│   │   │   ├── services/
+│   │   │   ├── supabase/
+│   │   │   ├── utils/
+│   │   │   ├── webhook-handlers/
+│   │   │   ├── cors.ts
+│   │   │   └── response-generator.ts
+│   │   ├── ai-generate-questions/index.ts
+│   │   ├── create-study-session/index.ts
+│   │   ├── upgrade-subscription/index.ts
+│   │   ├── downgrade-subscription/index.ts
+│   │   ├── cancel-subscription/index.ts
+│   │   ├── handle-stripe-webhook/index.ts
+│   │   ├── send-email/index.ts
+│   │   └── other-functions/
+│   ├── migrations/
+│   └── seeds/
+└── ocr-ec2-upload-question/
+    └── question-import-worker/
+        ├── server.ts
+        ├── worker.ts
+        ├── package.json
+        └── ecosystem.config.cjs
+
+This is a reference structure, not the confirmed final 3legant backend tree.
+
+## 4.3 Backend Architecture Responsibilities
+
+### A. Edge Functions
+
+Purpose:
+- Provide independently deployable server-side HTTP operations.
+- Handle requests requiring backend execution.
+- Coordinate validation, authentication, business logic and data access.
+- Communicate with external providers when required.
+
+Rules:
+- Each function must have a clear responsibility.
+- Keep entry-point files focused.
+- Avoid putting all business logic into index.ts.
+- Validate incoming data.
+- Verify authentication and authorization where required.
+- Return consistent HTTP responses.
+- Handle errors meaningfully.
+- Do not expose privileged credentials.
+
+### B. _shared/
+
+Purpose: Reusable backend modules shared across Edge Functions.
+
+Reference structure:
+
+_shared/
+├── config/
+├── constants/
+├── handlers/
+├── providers/
+├── services/
+├── supabase/
+├── utils/
+├── webhook-handlers/
+├── cors.ts
+└── response-generator.ts
+
+Responsibilities:
+
+config/:
+- Environment configuration.
+- Configuration validation.
+- Centralized environment access.
+
+constants/:
+- Shared constants.
+- Status definitions.
+- Reusable fixed values.
+
+handlers/:
+- Coordinate application workflows.
+- Connect request processing with business operations.
+- Avoid unnecessary duplication across entry points.
+
+services/:
+- Contain business logic.
+- Implement domain-specific operations.
+- Coordinate database and provider operations when necessary.
+
+providers/:
+- Isolate external API communication.
+- Encapsulate payment, email and other vendor integrations.
+- Avoid spreading provider-specific code throughout services.
+
+supabase/:
+- Initialize appropriate Supabase clients.
+- Separate user-context and privileged client usage.
+- Keep privileged credentials server-side.
+
+utils/:
+- Provide generic reusable helper functions.
+- Avoid placing domain-specific workflows in generic utilities.
+
+webhook-handlers/:
+- Process verified external provider events.
+- Validate event authenticity.
+- Handle duplicate events safely.
+- Coordinate appropriate business operations.
+
+cors.ts:
+- Centralize appropriate CORS behavior for HTTP functions.
+
+response-generator.ts:
+- Provide consistent response construction where useful.
+
+Do not create every folder automatically. Add modules only when justified by actual functionality.
+
+## 4.4 Separation of Backend Responsibilities
+
+Maintain clear boundaries:
+
+- Entry point: Receives and dispatches the request.
+- Handler: Coordinates a workflow.
+- Service: Implements business logic.
+- Provider: Communicates with an external service.
+- Database client/repository: Performs appropriate data operations.
+- Utility: Provides generic reusable functionality.
+- Webhook handler: Processes external events.
+
+These layers should not be artificially forced into every operation.
+
+Avoid:
+- Giant entry-point files.
+- Business logic duplicated across endpoints.
+- Provider communication scattered across unrelated files.
+- Generic utility files containing unrelated business operations.
+- Unnecessary abstraction layers.
+
+## 4.5 Supabase Client and Security Rules
+
+Maintain the distinction between regular and privileged Supabase clients.
+
+Regular/user-context client:
+- Uses the appropriate authentication context.
+- Supports user-authorized database operations.
+- Works with PostgreSQL RLS policies.
+
+Admin/service-role client:
+- Uses privileged credentials.
+- Can bypass RLS.
+- Must remain strictly server-side.
+- Must never be exposed through NEXT_PUBLIC_ variables.
+- Must only be used for operations that genuinely require elevated privileges.
+- Must enforce explicit authorization before privileged actions.
+
+Never assume that using a Supabase client automatically guarantees correct authorization.
+
+## 4.6 Database Management
+
+Use Supabase PostgreSQL as the relational database platform.
+
+migrations/:
+- Version-controlled SQL database changes.
+- Table creation and modifications.
+- Relationships and constraints.
+- Indexes.
+- Database functions and triggers.
+- RLS policies.
+
+seeds/:
+- Initial or reference data.
+- Development sample data.
+- Controlled database initialization data.
+
+Rules:
+- Create migrations for schema changes.
+- Maintain migration history.
+- Do not silently change already-applied migrations.
+- Use appropriate primary and foreign keys.
+- Define constraints for data integrity.
+- Create indexes based on query patterns.
+- Enable RLS where appropriate.
+- Never rely exclusively on frontend validation for database integrity.
+
+## 4.7 Background Worker Architecture
+
+A background worker is a separate process responsible for asynchronous or lengthy jobs.
+
+Use it when work should not block a normal user-facing request.
+
+Potential 3legant use cases:
+- Order notification emails.
+- Invoice generation.
+- Media processing.
+- Other lengthy asynchronous operations.
+
+Rules:
+- Introduce background processing only when justified.
+- Design explicit job states.
+- Handle failures and retries.
+- Use appropriate retry limits and backoff.
+- Prevent duplicate processing through idempotency.
+- Record useful job status and error information.
+- Avoid using background workers for ordinary operations that can complete safely within a normal request.
+
+Do not assume 3legant needs the same worker structure as Prep Ace.
+
+## 4.8 API and Backend Communication Decisions
+
+Do not automatically route every backend operation through Supabase Edge Functions.
+
+Select the appropriate approach based on requirements:
+
+- Next.js Server Actions: UI-driven server operations.
+- Next.js Route Handlers: HTTP endpoints and external HTTP integrations.
+- Supabase Edge Functions: Independently deployed server-side operations.
+- Direct Supabase access: Suitable database operations protected by authentication and RLS.
+
+Avoid unnecessary intermediary layers and duplicate backend implementations.
+
+Document significant architecture decisions and their tradeoffs.
+
+## 4.9 3legant Backend Adaptation
+
+Possible feature-oriented backend responsibilities include:
+
+- Product management.
+- Category management.
+- Product variants and images.
+- Cart operations.
+- Inventory management.
+- Order creation and management.
+- Payment processing.
+- Payment webhook handling.
+- Customer authentication and account operations.
+- Email notifications.
+
+These are potential responsibilities, not a declaration that every module or endpoint must exist.
+
+Inspect the confirmed feature requirements before creating backend modules.
+
+## 4.10 Evidence and Accuracy Rules
+
+The Prep Ace backend archive was inspected as a separate project.
+
+The following observations describe that archive:
+- 18 Edge Function folders.
+- 30 shared TypeScript files.
+- 72 SQL migrations.
+- 6 SQL seed files.
+- One separate Express/Node worker.
+
+Do not treat these counts or its exact internal implementation as requirements for 3legant.
+
+Do not claim that a specific backend implementation exists in 3legant unless it has been verified in its repository.
+
+Distinguish verified implementation, architectural reference and proposed design.
+
+## 4.11 General Principle
+
+Keep the backend modular, secure, maintainable and appropriately separated by responsibility.
+
+Every backend module must have a clear purpose. Reuse common functionality where appropriate, but avoid unnecessary layers and overengineering.
+
+Prioritize business correctness, authorization, data integrity and reliable failure handling.

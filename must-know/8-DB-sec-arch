@@ -1,0 +1,333 @@
+# CATEGORY 8 — DATABASE & SECURITY ARCHITECTURE
+
+## 1. Database Architecture Principles
+
+Use Supabase PostgreSQL as the planned primary relational database for 3legant, subject to verification of the actual repository configuration.
+
+Design the database around:
+- Clear entities and relationships.
+- Referential integrity.
+- Normalized data where appropriate.
+- Appropriate constraints.
+- Secure access policies.
+- Maintainable migrations.
+- Efficient queries and indexes.
+- Consistent application and database types.
+
+Organize tables into logical domains such as:
+- User and profile management.
+- Product catalog.
+- Categories and product metadata.
+- Product images and variants.
+- Cart and wishlist.
+- Orders and order items.
+- Payments and fulfillment.
+- Reviews and engagement.
+- Content and CMS.
+
+Do not assume every domain or table is required. Confirm the actual feature scope before creating schema.
+
+## 2. Table Design
+
+Rules:
+- Each table must represent a clearly defined entity or relationship.
+- Use consistent naming conventions.
+- Define primary keys.
+- Define foreign keys wherever relationships exist.
+- Use appropriate data types.
+- Add NOT NULL, UNIQUE, CHECK and DEFAULT constraints where required.
+- Avoid unnecessary duplicated data.
+- Avoid giant tables containing unrelated information.
+- Consider timestamps for creation and modification tracking.
+- Define deletion behavior intentionally.
+
+Use UUID primary keys where appropriate and consistent with the existing project schema.
+
+## 3. Known Proposed Schema Examples
+
+The following are proposed schema designs discussed during planning. They are not confirmed production schemas. Inspect the actual repository and database before implementation.
+
+### `categories`
+
+Potential columns:
+- `id`
+- `name`
+- `slug`
+- `description`
+- `image_url`
+- `parent_category_id`
+- `is_active`
+- `sort_order`
+- `created_at`
+- `updated_at`
+
+Consider:
+- Unique category slugs.
+- Nullable parent category references.
+- Hierarchical categories.
+- Valid parent-child relationships.
+- Appropriate category deletion behavior.
+
+### `product_images`
+
+Potential columns:
+- `id`
+- `product_id`
+- `image_url`
+- `alt_text`
+- `is_primary`
+- `sort_order`
+- `created_at`
+
+Consider:
+- One-to-many relationship with products.
+- Multiple images per product.
+- Appropriate primary-image constraints.
+- Supabase Storage paths or URLs.
+- Image ordering and accessibility text.
+
+### `product_variants`
+
+Potential columns:
+- `id`
+- `product_id`
+- `name`
+- `sku`
+- `options` (potentially JSONB)
+- `price`
+- `stock`
+- `image_url`
+- `is_active`
+- `created_at`
+- `updated_at`
+
+Consider:
+- Product-to-variant relationship.
+- Unique SKU requirements.
+- Non-negative price and stock constraints.
+- Variant-specific pricing where required.
+- Preserving selected variant identity in cart and order records.
+
+Do not treat these proposed columns as final until the actual requirements and schema have been verified.
+
+## 4. Database Relationships
+
+Use appropriate relational patterns:
+
+- One-to-One.
+- One-to-Many.
+- Many-to-Many.
+
+Rules:
+- Implement relationships through foreign keys.
+- Use junction tables for many-to-many relationships.
+- Maintain referential integrity.
+- Avoid orphan records.
+- Define nullable relationships intentionally.
+- Configure ON DELETE behavior carefully.
+- Avoid cascade deletion when it could destroy important historical data.
+
+## 5. Primary Keys and Constraints
+
+Use appropriate database constraints:
+
+- PRIMARY KEY for record identity.
+- FOREIGN KEY for relationships.
+- UNIQUE for values that must not repeat.
+- NOT NULL for required fields.
+- CHECK for valid ranges and conditions.
+- DEFAULT for appropriate default values.
+
+Rules:
+- Enforce important data invariants at the database level.
+- Do not rely exclusively on frontend or backend validation.
+- Avoid unnecessary constraints that conflict with actual business requirements.
+- Review the impact of constraints on existing data before applying migrations.
+
+## 6. Supabase Architecture
+
+Use Supabase services according to their responsibilities:
+
+### PostgreSQL
+- Store structured application data.
+- Maintain relationships and constraints.
+- Execute queries and database operations.
+- Enforce RLS policies.
+
+### Supabase Auth
+- Manage user authentication and identity.
+- Use authenticated user context where required.
+- Do not store plaintext passwords in application tables.
+
+### Supabase Storage
+- Store product images and other uploaded files.
+- Keep file metadata and storage references where appropriate.
+- Define appropriate bucket and object access policies.
+- Avoid storing large image binaries directly in ordinary relational columns.
+
+### Supabase Edge Functions
+- Use for suitable independently deployed server-side workflows.
+- Protect secrets and validate incoming requests.
+- Do not introduce Edge Functions for every database operation.
+
+## 7. Authentication and Authorization
+
+Keep authentication and authorization separate.
+
+Authentication establishes who the user is.
+
+Authorization determines what the user is allowed to do.
+
+Potential application roles:
+- Guest.
+- Customer.
+- Admin.
+- Staff, if required.
+
+Rules:
+- Verify identity for protected operations.
+- Verify permissions independently of authentication.
+- Never trust client-submitted roles or ownership claims.
+- Protect role assignment and privilege escalation.
+- Verify administrative actions server-side.
+- Keep frontend visibility rules separate from actual security enforcement.
+
+Final role definitions and permissions are PENDING DECISION until confirmed by project requirements.
+
+## 8. Row Level Security (RLS)
+
+Treat PostgreSQL RLS as a core database security boundary.
+
+Rules:
+- Enable RLS on tables that require protected access.
+- Define policies according to operation and database role.
+- Use appropriate policies for SELECT, INSERT, UPDATE and DELETE.
+- Use USING and WITH CHECK correctly.
+- Restrict user-owned data to its rightful owner.
+- Distinguish anon and authenticated access.
+- Protect administrative operations.
+- Test policies under realistic user contexts.
+- Review policies whenever schema or authorization requirements change.
+
+Example security requirements:
+- Customers can access their own orders.
+- Customers cannot access other customers' private records.
+- Customers cannot modify privileged product data.
+- Authorized administrators can perform approved management operations.
+
+Never assume that enabling RLS alone guarantees security. The policies themselves must be correct and tested.
+
+## 9. Supabase Client Security
+
+Distinguish between user-context clients and privileged service-role clients.
+
+### User-context client
+- Preserves authenticated user context.
+- Respects RLS policies.
+- Suitable for normal user-authorized data access.
+
+### Service-role client
+- Provides privileged database access.
+- Can bypass RLS.
+- Must remain server-only.
+- Must never be exposed to browser code.
+- Must be used only when explicitly justified.
+- Requires explicit authentication and authorization controls around privileged operations.
+
+Always prefer the least privileged access mechanism that satisfies the requirement.
+
+## 10. Database Migrations and Seeds
+
+Rules:
+- Use version-controlled migrations for schema changes.
+- Use seed scripts for initial or reference data.
+- Never rewrite previously applied migration history casually.
+- Create new migrations for subsequent changes.
+- Maintain migration ordering and naming conventions.
+- Review foreign keys, indexes, constraints and RLS changes.
+- Consider existing production data.
+- Make seed scripts repeatable where appropriate.
+- Verify migration and seed configuration against the actual repository.
+- Do not execute destructive production operations without explicit approval.
+
+## 11. Indexing and Performance
+
+Create indexes based on actual query patterns.
+
+Potential indexing areas:
+- Product slugs.
+- Product category lookups.
+- Foreign key lookups.
+- SKU uniqueness.
+- Orders by customer.
+- Orders by status.
+- Frequently used filtering and sorting fields.
+
+Rules:
+- Do not index every column.
+- Consider composite indexes based on query patterns.
+- Review query performance using actual query plans where appropriate.
+- Consider the trade-off between read performance, write performance and storage.
+- Avoid premature optimization.
+
+## 12. Sensitive Data and Secrets
+
+- Never store plaintext passwords.
+- Keep service-role credentials server-only.
+- Store third-party credentials in secure environment variables or provider secret stores.
+- Never commit real secrets.
+- Maintain a safe `.env.example` or `.env.sample`.
+- Minimize the amount of personal information stored.
+- Avoid sensitive information in logs.
+- Protect payment-related data.
+- Configure Supabase Storage access policies appropriately.
+
+## 13. E-commerce Data Integrity
+
+Maintain important e-commerce invariants across database and backend logic.
+
+Rules:
+- Never trust client-submitted product prices.
+- Retrieve authoritative prices from trusted database records.
+- Recalculate totals and discounts on the server.
+- Preserve purchase-time price snapshots in order items.
+- Keep order status and payment status separate.
+- Preserve selected product variant information in cart and orders.
+- Protect stock updates against concurrent modification and overselling.
+- Verify payment through trusted server-side mechanisms.
+- Preserve historical order information when products change or become inactive.
+- Restrict order access to authorized users and administrators.
+- Use appropriate database transactions or atomic operations for multi-step critical changes.
+
+## 14. Schema Change Workflow
+
+Before changing the database:
+
+1. Inspect the existing schema and migrations.
+2. Identify the affected tables and relationships.
+3. Check existing application dependencies.
+4. Review constraints and RLS policies.
+5. Determine whether existing data requires migration.
+6. Create a new migration where appropriate.
+7. Review destructive operations.
+8. Update relevant application and database types.
+9. Test migrations and policies.
+10. Verify affected application functionality.
+
+Never assume that a proposed schema is already present in the database.
+
+## 15. Database Decision Discipline
+
+Distinguish between:
+- Confirmed schema.
+- Proposed schema.
+- Existing repository implementation.
+- Pending business decisions.
+
+Mark unresolved choices as PENDING DECISION.
+
+Do not invent columns, relationships, roles, permissions, constraints or policies.
+
+Prefer secure, maintainable and simple database design over unnecessary complexity.
+
+If an architectural decision creates a security or data-integrity risk, explain the risk and recommend the safer implementation.

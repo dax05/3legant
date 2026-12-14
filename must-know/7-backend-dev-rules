@@ -1,0 +1,287 @@
+# CATEGORY 7 — BACKEND DEVELOPMENT RULES
+
+## 1. General Backend Principles
+
+Build the 3legant backend using secure, modular, maintainable and type-safe architecture.
+
+Follow:
+- Separation of Concerns.
+- Single Responsibility Principle.
+- High cohesion and low coupling.
+- Centralized and consistent error handling.
+- Server-side validation.
+- Authentication and authorization.
+- Secure database access.
+- Reusable business logic.
+- Clear boundaries between application logic and external integrations.
+
+Do not blindly copy the Prep Ace backend implementation. Use it as an architectural reference and adapt its principles to 3legant.
+
+## 2. Backend Responsibilities
+
+Keep the following responsibilities distinct:
+
+- Authentication: Establish the identity of the user.
+- Authorization: Determine what the user is permitted to do.
+- Validation: Verify whether input is acceptable.
+- Business Logic: Execute application-specific rules.
+- Data Access: Interact with the database and storage.
+- Integrations: Communicate with external services.
+- Background Processing: Execute suitable asynchronous tasks.
+
+Do not treat successful authentication as automatic authorization.
+
+## 3. Handlers, Services, Providers and Utilities
+
+Follow the mentor-inspired modular separation when appropriate.
+
+### Handlers
+- Coordinate incoming requests and application workflows.
+- Perform request-level validation and authorization orchestration.
+- Invoke suitable services.
+- Return consistent responses.
+- Avoid containing large amounts of business logic.
+
+### Services
+- Contain business rules and application logic.
+- Coordinate database operations and other services when required.
+- Remain independent of unnecessary transport-layer details.
+- Keep responsibilities focused.
+
+### Providers
+- Encapsulate third-party integrations and SDK interactions.
+- Examples may include payment, email and external API providers.
+- Keep provider-specific implementation details isolated.
+- Handle external failures appropriately.
+
+### Utilities
+- Contain genuinely reusable, generic helper functions.
+- Avoid placing business-specific logic in generic utility folders.
+- Do not turn utility folders into dumping grounds.
+
+Do not create all four layers for every simple operation. Introduce abstractions when they provide meaningful separation and maintainability.
+
+## 4. CRUD Architecture
+
+Organize Create, Read, Update and Delete operations clearly.
+
+Example organization when justified:
+
+`products/`
+- `create.ts`
+- `get.ts`
+- `update.ts`
+- `delete.ts`
+- `index.ts`
+
+Rules:
+- Each operation should have a clear responsibility.
+- Follow existing repository naming and export conventions.
+- Validate all incoming data.
+- Verify authentication and authorization.
+- Enforce ownership and role permissions.
+- Handle database errors meaningfully.
+- Consider soft deletion versus hard deletion according to requirements.
+- Do not mechanically impose Express controller patterns on Next.js Server Actions or Supabase Edge Functions.
+
+## 5. Supabase Client Architecture
+
+Use appropriate Supabase clients according to the security context.
+
+### User-context client
+- Preserve the authenticated user's context.
+- Respect Row Level Security policies.
+- Use for normal user-authorized operations.
+- Do not bypass database access restrictions.
+
+### Admin/service-role client
+- Treat as privileged server-side access.
+- Never expose its credentials to browser code.
+- Never import it into Client Components.
+- Restrict its usage to justified privileged operations.
+- Perform explicit authentication and authorization checks before privileged operations.
+- Do not use it as a shortcut around proper RLS policies.
+
+The service-role client can bypass RLS. Therefore, privileged access increases the application's responsibility for enforcing authorization.
+
+## 6. Validation and Business Logic
+
+Never trust client-provided data.
+
+Validate:
+- Required fields.
+- Data types and formats.
+- Numeric ranges.
+- Product identifiers.
+- Product availability.
+- Quantity limits.
+- User ownership.
+- Roles and permissions.
+- Business-specific constraints.
+
+For e-commerce calculations:
+- Retrieve authoritative product prices from trusted data sources.
+- Do not trust client-submitted prices or discount amounts.
+- Calculate totals and discounts using trusted backend logic.
+- Validate stock and availability before confirming operations.
+- Enforce appropriate database constraints and transaction behavior.
+
+Use runtime validation for untrusted data. TypeScript types alone do not validate runtime requests.
+
+## 7. Error Handling and Logging
+
+Rules:
+- Never silently ignore important errors.
+- Handle errors at appropriate responsibility boundaries.
+- Distinguish expected business errors from unexpected system failures.
+- Return consistent and safe error structures.
+- Use appropriate HTTP status codes for HTTP endpoints.
+- Do not expose stack traces, secrets or internal implementation details.
+- Log meaningful context for debugging.
+- Never log passwords, access tokens, service-role keys or unnecessary sensitive information.
+- Avoid excessive try/catch blocks that merely rethrow errors without adding value.
+
+## 8. Backend Communication Architecture
+
+Choose the correct execution mechanism based on the operation.
+
+### Next.js Server Actions
+Use for suitable internal application mutations and server-side workflows.
+
+### Next.js Route Handlers
+Use for HTTP-based interfaces, webhooks and external API endpoints.
+
+### Supabase Edge Functions
+Use when an independently deployed server-side endpoint or suitable Supabase-hosted function is required.
+
+### Direct Supabase access
+Use for appropriate data operations protected by correct authentication and RLS policies.
+
+Rules:
+- Do not introduce multiple backend layers for the same operation without justification.
+- Avoid unnecessary network hops.
+- Keep business logic reusable where multiple entry points require it.
+- Make security boundaries explicit.
+- Document significant architecture decisions.
+- Verify the actual project's architecture before selecting a pattern.
+
+## 9. Supabase Edge Functions
+
+When Edge Functions are used, follow a modular structure inspired by the inspected Prep Ace backend.
+
+Potential shared responsibilities:
+- Configuration.
+- Constants.
+- Handlers.
+- Providers.
+- Services.
+- Supabase clients.
+- Utilities.
+- Webhook handlers.
+- CORS configuration.
+- Standardized response generation.
+
+Rules:
+- Keep each function focused on a clear responsibility.
+- Reuse shared modules when appropriate.
+- Keep secrets in the Edge Function's secure environment.
+- Validate request payloads.
+- Authenticate and authorize requests.
+- Handle CORS intentionally.
+- Return consistent HTTP responses.
+- Do not expose privileged credentials.
+- Verify compatibility with the deployed Deno/runtime environment.
+- Do not assume all endpoints require identical authentication behavior.
+
+## 10. Webhooks and External Integrations
+
+For payment providers and other external services:
+
+- Verify webhook signatures.
+- Validate event payloads.
+- Handle duplicate delivery through idempotent processing.
+- Verify that an event is applicable before changing records.
+- Protect order and payment state transitions.
+- Keep provider-specific logic inside suitable integration modules.
+- Handle provider timeouts and failures.
+- Keep credentials in environment variables or secure secrets.
+- Do not treat a frontend success message as proof of successful payment.
+- Do not log secrets or unnecessary sensitive payload information.
+
+## 11. Database Migrations and Seeds
+
+Rules:
+- Use migrations for database schema changes.
+- Use seed files for initial or reference data.
+- Do not edit previously applied migrations to rewrite database history.
+- Create new migrations for subsequent schema changes.
+- Define foreign keys, constraints and indexes intentionally.
+- Maintain RLS policies and database security.
+- Keep migration naming and ordering consistent.
+- Review the effect of schema changes on existing application code.
+- Regenerate or update database types when required by the project's workflow.
+- Verify seed configuration and actual seed-file locations.
+
+## 12. Background Processing
+
+Use background processing only when requirements justify it.
+
+Potential tasks:
+- Bulk product imports.
+- Batch notifications.
+- Large-scale image processing.
+- External system synchronization.
+- Long-running operations.
+
+Rules:
+- Do not block normal user requests with unnecessarily long operations.
+- Select an appropriate queue, worker or asynchronous execution mechanism.
+- Handle retries and failures safely.
+- Make processing idempotent where required.
+- Track job status when appropriate.
+- Do not copy the Prep Ace worker architecture into 3legant without a real requirement.
+
+## 13. Backend Security
+
+For every sensitive operation:
+- Authenticate the requester.
+- Authorize the requested action.
+- Validate all input.
+- Enforce ownership and role permissions.
+- Use the least privileged database client possible.
+- Respect RLS policies.
+- Protect secrets.
+- Handle errors without leaking internal details.
+- Consider abuse, replay and duplicate requests where relevant.
+
+Never rely only on frontend restrictions for security.
+
+## 14. Implementation Workflow
+
+Before developing backend functionality:
+
+1. Inspect the existing backend and project structure.
+2. Identify the operation's responsibility.
+3. Decide whether it belongs in a Server Action, Route Handler, Edge Function or direct Supabase operation.
+4. Identify the authentication and authorization requirements.
+5. Identify the correct database client.
+6. Review existing services, providers, handlers and utilities.
+7. Reuse suitable modules.
+8. Implement runtime validation and meaningful error handling.
+9. Verify database and RLS implications.
+10. Check the implementation against existing conventions.
+
+Do not claim that an endpoint, service, authentication guard or backend module already exists unless it has been verified in the actual repository.
+
+## 15. Architectural Decision Rule
+
+Choose the simplest backend architecture that:
+- Meets the actual requirement.
+- Preserves security.
+- Respects mentor development principles.
+- Uses appropriate Supabase access.
+- Avoids duplicate logic.
+- Maintains clear responsibility boundaries.
+- Fits the deployed runtime and framework.
+
+When a mentor-inspired pattern conflicts with a framework requirement or security best practice, explain the conflict and choose the technically correct implementation while preserving the underlying architectural objective.

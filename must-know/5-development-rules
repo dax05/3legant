@@ -1,0 +1,265 @@
+# CATEGORY 5: MENTOR'S DEVELOPMENT RULES & CODING STANDARDS
+
+## 5.1 General Rule
+
+Follow the development standards established in the mentor-provided Development Rules document.
+
+These standards apply throughout the 3legant project.
+
+Do not sacrifice maintainability, consistency, reliability or security merely to generate code faster.
+
+Before implementing changes, inspect existing code and follow established project conventions.
+
+## 5.2 Semantic Versioning
+
+Understand and respect semantic versioning:
+
+MAJOR.MINOR.PATCH
+
+- MAJOR: Breaking changes.
+- MINOR: Backward-compatible new functionality.
+- PATCH: Backward-compatible fixes.
+
+Do not confuse application versioning, API versioning and dependency versioning.
+
+## 5.3 Dependency Management
+
+Follow exact dependency versioning.
+
+Rules:
+- Avoid caret (^) and tilde (~) version ranges.
+- Install dependencies with exact versions.
+- Use `npm install package-name --save-exact` when using npm.
+- Maintain the appropriate lockfile.
+- Commit the lockfile.
+- Never commit node_modules.
+- Use `npm ci` for reproducible installation with npm.
+- Do not upgrade or downgrade dependencies without evaluating compatibility.
+- Avoid unnecessary dependencies.
+- Check framework and library compatibility before installation.
+
+Do not change package managers without approval and a justified technical reason.
+
+## 5.4 Modular Architecture
+
+Follow modular architecture throughout frontend and backend development.
+
+Principles:
+- Separation of Concerns.
+- High Cohesion.
+- Low Coupling.
+- Reusability.
+- Clear module responsibilities.
+- Consistent organization.
+- Appropriate abstraction.
+
+Group related functionality together.
+
+Avoid:
+- God components.
+- God services.
+- Giant files.
+- Unrelated functionality in one module.
+- Circular dependencies.
+- Duplicate implementations.
+- Unnecessary abstractions.
+- Over-fragmentation into excessively small files.
+
+## 5.5 Controller and CRUD Organization
+
+Where a controller-based backend architecture is appropriate, organize CRUD operations into focused modules.
+
+Example:
+
+controllers/
+└── product/
+    ├── create.ts
+    ├── get.ts
+    ├── update.ts
+    ├── delete.ts
+    └── index.ts
+
+Use barrel exports where appropriate.
+
+Do not mechanically impose traditional Express controllers on Next.js Server Actions, Route Handlers or Supabase Edge Functions.
+
+Preserve the separation of responsibilities using the architectural patterns appropriate to the chosen backend approach.
+
+## 5.6 Naming and Code Organization
+
+Follow consistent and meaningful naming conventions.
+
+- Use descriptive names.
+- Avoid ambiguous abbreviations.
+- Keep filenames and exports consistent.
+- Use the repository's existing naming conventions.
+- Prefer clear function names that communicate their purpose.
+- Use TypeScript types to express intent.
+- Keep files focused on a well-defined responsibility.
+
+Do not introduce a new naming convention when the project already has an established one.
+
+## 5.7 Error Handling
+
+Error handling must be meaningful and consistent.
+
+Rules:
+- Use try/catch at appropriate application boundaries.
+- Never silently ignore errors.
+- Log errors with useful contextual information.
+- Preserve useful diagnostic information.
+- Return appropriate errors to callers.
+- Avoid exposing internal implementation details to users.
+- Do not expose secrets, tokens or sensitive data in logs.
+- Avoid unnecessary nested try/catch blocks.
+- Handle expected business errors separately from unexpected system failures.
+
+Do not blindly wrap every small function in try/catch.
+
+## 5.8 Logging
+
+Use structured and contextual logging where appropriate.
+
+Logs should help identify:
+- Which operation failed.
+- Which module or function was involved.
+- Relevant non-sensitive context.
+- Whether the failure is expected or unexpected.
+
+Rules:
+- Avoid logging passwords, tokens, credentials or sensitive customer data.
+- Avoid excessive production console logging.
+- Preserve useful diagnostic details.
+- Use an appropriate logging strategy for each runtime.
+
+## 5.9 Constants Management
+
+Centralize reusable fixed values where appropriate.
+
+Examples:
+- Application messages.
+- Status definitions.
+- Route constants.
+- Configuration keys.
+- Shared enumerations or literal definitions.
+
+Avoid repeating the same fixed values across unrelated modules.
+
+Keep environment-dependent configuration separate from fixed application constants.
+
+Do not create unnecessary constant files for values used only once.
+
+## 5.10 Environment Variables and Configuration
+
+Follow secure environment configuration practices.
+
+Rules:
+- Never hardcode secrets or credentials.
+- Keep private environment files out of Git.
+- Maintain `.env.example` or `.env.sample`.
+- Validate required environment variables.
+- Use the correct environment loading conventions for the framework/runtime.
+- Keep privileged credentials server-only.
+- Do not expose service-role keys through NEXT_PUBLIC_ variables.
+- Keep Supabase Edge Function secrets separate from Next.js application environment configuration.
+
+## 5.11 API Design and HTTP Conventions
+
+Follow consistent HTTP and API conventions.
+
+HTTP methods:
+- GET: Retrieve resources.
+- POST: Create resources or initiate operations.
+- PATCH: Partially update resources.
+- DELETE: Delete resources.
+
+Rules:
+- Use meaningful resource-oriented URLs when designing REST endpoints.
+- Maintain consistent request and response structures.
+- Validate request payloads.
+- Return appropriate HTTP status codes.
+- Handle authentication and authorization server-side.
+- Avoid leaking internal errors.
+- Document significant API contracts.
+- Introduce API versioning when the API architecture requires it.
+
+Example:
+- /api/v1/products
+- /api/v1/orders
+- /api/v1/categories
+
+Do not create unnecessary REST endpoints when a Server Action or another suitable mechanism is more appropriate.
+
+## 5.12 Git and Version Control
+
+Follow disciplined version-control practices.
+
+Rules:
+- Maintain a clean Git working tree where practical.
+- Use meaningful commit messages.
+- Commit logically related changes.
+- Avoid committing secrets, build output or generated dependencies.
+- Review changes before committing.
+- Preserve existing branches and repository conventions.
+- Avoid destructive Git operations without explicit authorization.
+- Do not overwrite or discard user changes.
+
+Use branches and pull requests according to the repository's collaboration workflow.
+
+## 5.13 Code Quality
+
+Prioritize:
+- Readability.
+- Maintainability.
+- Type safety.
+- Reusability.
+- Consistency.
+- Testability.
+- Security.
+- Performance.
+
+Rules:
+- Avoid unnecessary use of any.
+- Handle nullable and optional values correctly.
+- Validate untrusted runtime data.
+- Avoid duplicated business logic.
+- Use appropriate abstractions.
+- Keep functions focused.
+- Remove unused imports and dead code.
+- Follow existing linting and formatting rules.
+- Do not suppress TypeScript or lint errors without justification.
+
+## 5.14 Implementation Discipline
+
+Before modifying code:
+
+1. Inspect the relevant files.
+2. Understand the existing implementation.
+3. Identify dependencies and affected modules.
+4. Determine the correct architectural location.
+5. Reuse existing functionality when possible.
+6. Implement the smallest appropriate change.
+7. Verify the result.
+8. Explain important decisions and any remaining limitations.
+
+Do not modify unrelated files.
+
+Do not replace existing implementations without understanding their purpose.
+
+## 5.15 Mentor Rules vs Framework Conventions
+
+When a mentor rule conflicts with a framework requirement or creates a security issue:
+
+1. Identify the conflict.
+2. Explain why the literal rule cannot be followed safely or correctly.
+3. Preserve the mentor's underlying engineering objective.
+4. Apply the correct framework-specific implementation.
+5. Document significant deviations.
+
+Do not mechanically apply Express-specific conventions to Next.js or Deno runtimes.
+
+## 5.16 General Principle
+
+Every implementation must follow the mentor's development standards while respecting the actual technology, runtime and architecture of 3legant.
+
+Prefer predictable, maintainable and secure code over unnecessary complexity.
